@@ -3169,17 +3169,29 @@ function replace15(i,j){
 let bfcId='',bfcVersion=0,bfcPending=null,bfcBusy=null,bfcProblem='',bfcTimer
 function bfcStatus(text){const label=$('signin17');if(label)label.textContent=text}
 function bfcProfile(){
- if(bfcId)return show('<h2>Cooperstown account</h2><p>Player_'+bfcId.slice(0,6)+' · '+(bfcProblem?escapeName(bfcProblem):bfcBusy||bfcPending?'Saving…':'Synced')+'</p>'+btn('Play a friend','L.close();friends22()','hot')+btn('Match history','recent17()')+btn('Retry save','bfcFlush().then(bfcProfile)')+btn('Sign out','bfcExit()'))
+ if(bfcId)return show('<h2>Cooperstown account</h2><p>Player_'+bfcId.slice(0,6)+' · '+(bfcProblem?escapeName(bfcProblem):bfcBusy||bfcPending?'Saving…':'Synced')+'</p>'+commButton()+btn('Clubhouse mail','alpha17.read()')+btn('Play a friend','L.close();friends22()','hot')+btn('Match history','recent17()')+btn('Retry save','bfcFlush().then(bfcProfile)')+btn('Sign out','bfcExit()'))
  if(!db17)return show('<h2>Guest play</h2><p>Open the hosted Cooperstown game for account saves and private matches.</p>')
  if(match)return show('<h2>Match in progress</h2><p>Finish this match before signing in.</p>')
- show('<h2>Play across devices</h2><p>A new account starts with a copy of this guest collection. Existing accounts load their saved careers. Your guest save stays on this device.</p><label>Email<input id=bfcMail type=email autocomplete=email></label><label>Password<input id=bfcPass type=password autocomplete=current-password></label><p id=bfcNote role=status></p>'+btn('Sign in','bfcLogin(false)','hot')+btn('Create account','bfcLogin(true)'))
+ show('<h2>Play across devices</h2><p>Signed-in play sends match and usage reports to the Commissioner for 30 days. A new account starts with a copy of this guest collection. Existing accounts load their saved careers. Your guest save stays on this device.</p><label>Email<input id=bfcMail type=email autocomplete=email></label><label>Password<input id=bfcPass type=password autocomplete=current-password></label><p id=bfcNote role=status></p>'+btn('Sign in','bfcLogin(false)','hot')+btn('Create account','bfcLogin(true)')+btn('Continue with Google','bfcGoogle(this)'))
+}
+async function bfcGoogle(button){
+ if(match||bfcId||!db17||button.disabled)return
+ const note=$('bfcNote')
+ if(!local){note.textContent='Allow browser storage to sign in.';return}
+ button.disabled=true
+ note.textContent='Opening Google…'
+ try{
+  const {error}=await db17.auth.signInWithOAuth({provider:'google',options:{redirectTo:site17}})
+  if(error)throw error
+ }catch(e){note.textContent='Could not open Google. Try again or use email.'}
+ finally{button.disabled=false}
 }
 async function bfcLogin(create){
  const note=$('bfcNote'),creds={email:$('bfcMail').value.trim(),password:$('bfcPass').value}
  if(!creds.email||!creds.password)return note.textContent='Enter your email and password.'
  note.textContent='Connecting…'
  try{
-  const {data,error}=await (create?db17.auth.signUp(creds):db17.auth.signInWithPassword(creds))
+  const {data,error}=await (create?db17.auth.signUp({...creds,options:{emailRedirectTo:site17}}):db17.auth.signInWithPassword(creds))
   if(error)throw error
   if(!data.session){note.textContent='Confirm your email, then sign in here.';return}
   await bfcEnter(data.session)
@@ -3202,6 +3214,7 @@ async function bfcEnter(session){
   if(!snapshot.state&&saved7()===null&&get17(guest17+'-lesson7'))store7(get17(guest17+'-lesson7'))
   if(next?.trainingDoneR4===true&&saved7()===null)store7({skip:true})
   L.close();syncBook();go(0);save();await bfcFlush()
+  try{owner181=(await bfcRPC('role'))===true;alpha17.connect()}catch{owner181=false}
  }finally{document.body.inert=false}
 }
 function bfcQueue(){
@@ -3236,9 +3249,18 @@ async function bfcExit(){
 }
 async function bfcInit(){
  if(!location.href.startsWith(site17))return
- db17=window.client17('https://qzxcojzghyjnoqmjhdch.supabase.co','sb_publishable_9oz3u34GX825LZg0vvzEcA_CFy-Bl0T',{auth:{storageKey:'bfc-auth-v1',detectSessionInUrl:false}})
- const {data}=await db17.auth.getSession()
- if(data.session)try{await bfcEnter(data.session)}catch(e){show('<h2>Guest mode</h2><p>'+escapeName(e.message)+'</p>')}
+ db17=window.client17('https://qzxcojzghyjnoqmjhdch.supabase.co','sb_publishable_9oz3u34GX825LZg0vvzEcA_CFy-Bl0T',{auth:{storageKey:'bfc-auth-v1',flowType:'pkce',detectSessionInUrl:false}})
+ const url=new URL(location.href),code=url.searchParams.get('code')
+ const failed=url.searchParams.has('error')||new URLSearchParams(url.hash.slice(1)).has('error')
+ if(code||failed)window.history.replaceState({},'',url.pathname)
+ if(code||failed)document.body.inert=true
+ try{
+  if(failed)throw Error('Sign-in canceled or unsuccessful. Try again or use email.')
+  const {data,error}=await (code?db17.auth.exchangeCodeForSession(code):db17.auth.getSession())
+  if(error||code&&!data.session)throw Error('Sign-in did not finish. Please retry in this browser.')
+  if(data.session)await bfcEnter(data.session)
+ }catch(e){show('<h2>Guest mode</h2><p>'+escapeName(e.message)+'</p>'+btn('Try again','bfcProfile()'))}
+ finally{if(code||failed)document.body.inert=false}
 }
 
 const dev=false;let P={celebrationNew203:true,edition16:true,rookie15:true,own:first18.slice(),deck:first18.slice(),packs:0,coins:0,dust:0,level:0,games:0,skins:{},wear:{},xp:{},fav:[],arena:-1},local=true,view=0,plan=[],selected=-1,exchange=[],msg='',openPack=[],term='',match=false;
@@ -6014,7 +6036,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopArena20
 function soundPanel12(){return '<div class="row sound12">'+method12()+btn('Test stadium audio','testSound12()','tiny')+'<button class=tiny id=toggle12 onclick="soundSwitch()">'+(P.sound?'Sound on':'Sound off')+'</button><b id=audio12>'+audioLabel()+'</b></div>'+mixPanel203()}
 function tap12(i){if(D[i].k>=9||selected===i||window.matchMedia('(max-width: 900px), (pointer:coarse)').matches)enlarge12(i);else choose(i)}
 function settings8(){
- show('<small>Battle for Cooperstown · BFC R4 · Private beta</small><h2>Match controls</h2>'+btn('Report a bug','alpha17.report()','tiny')+''+(M.mode==='campaign'?btn(get17(namespace17()+'-quiet7')?'Show Rookie tips':'Hide Rookie tips', "put17(namespace17()+'-quiet7',!get17(namespace17()+'-quiet7'));L.close();board()"):'')+(M?.lesson7?btn('Save lesson and leave','exit7()'):'')+(M?.ai37!=null?'<p>'+versus22()+' · AI · '+tiers37[M.ai37%5]+'<br>'+styles37[Math.floor(M.ai37/5)][1]+'</p>':'')+'<div class=row><button onclick="soundSwitch();settings8()">'+(P.sound?'Sound on':'Sound off')+'</button></div>'+mixPanel203()+'<p><label><input type=checkbox '+(P.motion13!==false?'checked':'')+' onchange="P.motion13=this.checked;save()"> Scoring effects</label></p>'+method12()+btn('Test audio','testSound12()')+' <span id=audio12>'+audioLabel()+'</span><div class=row>Arena <select onchange="P.arena=+this.value;save();board()">'+join(arenas.map((v,i)=>'<option value="'+i+'" '+(i===P.arena?'selected':'')+'>'+v+'</option>'))+'</select> Scoring <select onchange="P.speed=+this.value;save()">'+join(['Normal','Fast','Instant'].map((v,i)=>'<option value="'+i+'" '+(i===(P.speed||0)?'selected':'')+'>'+v+'</option>'))+'</select></div><p>Blue is energy. Gold shows Power. Your opponent’s choices can change it. Click a player for details. A gold ∞ gives both partners +1 Power while they share the field. Debut and Activate Power changes last this inning unless marked permanent.</p><div class=row>'+btn('How to play','guide()')+btn(online22()?(room22.draft10&&room22.quick?'Leave · clock runs':'Leave & resume later'):'Clubhouse',online22()?'leave22()':'L.close();go()')+(online22()?btn('Concede','concede22()'):match?btn('Concede',"if(confirm('End this match?')){concede19()}"):'')+'</div><p>'+M.history.map((h,i)=>btn('Inning '+h.r+' · '+h.scores.join('–'),'review('+i+')','tiny')).join(' ')+'</p>')
+ show('<small>Battle for Cooperstown · BFC R5 · Private beta</small><h2>Match controls</h2>'+btn('Report a bug','alpha17.report()','tiny')+''+(M.mode==='campaign'?btn(get17(namespace17()+'-quiet7')?'Show Rookie tips':'Hide Rookie tips', "put17(namespace17()+'-quiet7',!get17(namespace17()+'-quiet7'));L.close();board()"):'')+(M?.lesson7?btn('Save lesson and leave','exit7()'):'')+(M?.ai37!=null?'<p>'+versus22()+' · AI · '+tiers37[M.ai37%5]+'<br>'+styles37[Math.floor(M.ai37/5)][1]+'</p>':'')+'<div class=row><button onclick="soundSwitch();settings8()">'+(P.sound?'Sound on':'Sound off')+'</button></div>'+mixPanel203()+'<p><label><input type=checkbox '+(P.motion13!==false?'checked':'')+' onchange="P.motion13=this.checked;save()"> Scoring effects</label></p>'+method12()+btn('Test audio','testSound12()')+' <span id=audio12>'+audioLabel()+'</span><div class=row>Arena <select onchange="P.arena=+this.value;save();board()">'+join(arenas.map((v,i)=>'<option value="'+i+'" '+(i===P.arena?'selected':'')+'>'+v+'</option>'))+'</select> Scoring <select onchange="P.speed=+this.value;save()">'+join(['Normal','Fast','Instant'].map((v,i)=>'<option value="'+i+'" '+(i===(P.speed||0)?'selected':'')+'>'+v+'</option>'))+'</select></div><p>Blue is energy. Gold shows Power. Your opponent’s choices can change it. Click a player for details. A gold ∞ gives both partners +1 Power while they share the field. Debut and Activate Power changes last this inning unless marked permanent.</p><div class=row>'+btn('How to play','guide()')+btn(online22()?(room22.draft10&&room22.quick?'Leave · clock runs':'Leave & resume later'):'Clubhouse',online22()?'leave22()':'L.close();go()')+(online22()?btn('Concede','concede22()'):match?btn('Concede',"if(confirm('End this match?')){concede19()}"):'')+'</div><p>'+M.history.map((h,i)=>btn('Inning '+h.r+' · '+h.scores.join('–'),'review('+i+')','tiny')).join(' ')+'</p>')
 }
 function details8(j,p){
  if(!M.s[j]?.f[p])return
@@ -7479,42 +7501,36 @@ for(let event of ['pointercancel','blur','orientationchange','resize'])window.ad
 
 let owner181=false,busy181=false
 const commButton=()=>owner181?btn('Commissioner’s Office','L.close();alpha17.open()','hot',match)+btn('Career tools','commission181()','tiny',match):''
-async function role181(){
- let id=user17
- try{
- const {data,error}=await db17.rpc('log_commissioner181',{op:'list'})
- if(!error&&id===user17&&id&&data?.owner){
- owner181=true
- if(L.open&&L.querySelector('#owner20'))L.querySelector('#owner20').innerHTML=commButton()
- }
- }catch{}
+async function bfcRPC(op,p={}){
+ const id=bfcId
+ if(!id||!db17)throw Error('Sign in first')
+ const {data:session}=await db17.auth.getSession()
+ if(session.session?.user?.id!==id)throw Error('Sign in again')
+ const {data,error}=await db17.rpc('bfc_office5',{op,p})
+ if(error||id!==bfcId)throw Error(error?.message||'Account changed')
+ return data
 }
-async function commission181(op='list',slot_no=0,proposed=null,warning=''){
- if(!owner181||!user17||busy181||match)return
- if(collecting221)return show('<p>Collecting coins. Try again in a moment.</p>')
- if(loading17||paused17||conflict17||syncing17||state17!=='Synced'||queue17.length||JSON.stringify(P)!==cloudState17)
- return show('<h2>Waiting for cloud save</h2><p>Sync your progress before editing.</p>'+btn('Check sync','account17()'))
- if(warning&&!confirm(warning))return
- let id=user17
- busy181=true
- show('<h2>Commissioner</h2><p>Checking cloud save…</p>')
+const bfcArtKeys=new Set(["27,28", "27,29", "27,30", "98,28", "98,29", "98,30", "150,28", "150,29", "150,30", "220,28", "220,29", "220,30", "4,31", "4,32", "13,31", "13,32", "21,31", "21,32", "26,31", "26,32", "30,31", "30,32", "31,31", "31,32", "37,31", "37,32", "50,31", "50,32", "71,31", "71,32", "70,31", "70,32", "60,31", "60,32", "87,31", "87,32", "90,28", "90,33", "93,28", "93,33", "97,28", "97,33", "119,28", "119,33", "120,28", "120,33", "123,28", "123,33", "138,28", "138,33", "147,28", "147,33", "151,28", "151,33", "153,28", "153,33", "180,28", "180,33", "191,28", "191,33", "22,32", "22,34", "28,32", "28,34", "14,32", "14,34", "11,32", "11,34", "62,32", "62,35", "88,32", "88,35", "115,32", "115,35", "105,32", "105,35", "200,32", "200,35", "201,32", "201,35", "230,32", "230,35", "226,32", "226,35", "0,28", "0,32", "1,31", "1,32", "2,28", "2,33", "3,31", "3,33", "5,31", "5,32", "6,28", "6,32", "7,31", "7,33", "8,28", "8,33", "9,31", "9,34", "10,28", "10,33", "11,31", "12,28", "12,34", "14,28", "15,31", "15,33", "16,28", "16,33", "17,31", "17,34", "18,28", "18,32", "19,31", "19,32", "20,28", "20,34", "22,28", "23,31", "23,33", "24,28", "24,33", "25,31", "25,34", "28,28", "29,28", "29,29", "32,28", "32,33", "33,31", "33,34", "34,28", "34,32", "35,31", "35,32", "36,28", "36,33", "38,28", "38,34", "39,31", "39,32", "40,28", "40,33", "41,31", "41,34", "42,28", "42,32", "43,31", "43,32", "44,28", "44,33", "45,31", "45,33", "46,28", "46,34", "47,31", "47,32", "48,28", "48,32", "49,31", "49,33", "51,31", "51,32", "52,28", "52,33", "53,31", "53,33", "54,28", "54,34", "55,31", "55,32", "56,28", "56,32", "57,31", "57,33", "58,28", "58,33", "59,31", "59,34", "61,31", "61,33", "62,28", "63,31", "63,32", "64,28", "64,32", "65,31", "65,33", "66,28", "66,33", "67,31", "67,34", "68,28", "68,32", "69,31", "69,32", "72,28", "72,32", "73,31", "73,33", "74,28", "74,33", "75,31", "75,34", "76,28", "76,32", "77,31", "77,32", "78,28", "78,33", "79,31", "79,33", "80,28", "80,32", "81,31", "81,33", "82,28", "82,33", "83,31", "83,34", "84,28", "84,32", "85,31", "85,32", "86,28", "86,33", "88,28", "89,31", "89,32", "91,31", "91,34", "92,28", "92,32", "94,28", "94,33", "95,31", "95,33", "96,28", "96,34", "99,31", "99,33", "100,28", "100,32", "101,31", "101,32", "102,28", "102,33", "103,31", "103,33", "104,28", "104,34", "105,31", "106,28", "106,32", "107,31", "107,33", "108,28", "108,33", "109,31", "109,34", "110,28", "110,33", "111,31", "111,33", "112,28", "112,34", "113,31", "113,32", "114,28", "114,32", "115,31", "116,28", "116,33", "117,31", "117,34", "118,28", "118,32", "121,31", "121,32", "122,28", "122,32", "124,28", "124,33", "125,31", "125,34", "126,28", "126,32", "127,31", "127,32", "128,28", "128,33", "129,31", "129,33", "130,28", "130,32", "131,31", "131,33", "132,28", "132,33", "133,31", "133,34", "134,28", "134,32", "135,31", "135,32", "136,28", "136,33", "137,31", "137,33", "139,31", "139,32", "140,28", "140,33", "141,31", "141,34", "142,28", "142,32", "143,31", "143,32", "144,28", "144,33", "145,31", "145,33", "146,28", "146,34", "148,28", "148,32", "149,31", "149,33", "152,31", "152,34", "154,28", "154,34", "155,31", "155,32", "156,28", "156,32", "157,31", "157,33", "158,28", "158,33", "159,31", "159,34", "160,28", "160,33", "161,31", "161,33", "162,28", "162,34", "163,31", "163,32", "164,28", "164,32", "165,31", "165,33", "166,28", "166,33", "167,31", "167,34", "168,28", "168,32", "169,31", "169,32", "170,28", "170,34", "171,31", "171,32", "172,28", "172,32", "173,31", "173,33", "174,28", "174,33", "175,31", "175,34", "176,28", "176,32", "177,31", "177,32", "178,28", "178,33", "179,31", "179,33", "181,31", "181,33", "182,28", "182,33", "183,31", "183,34", "184,28", "184,32", "185,31", "185,32", "186,28", "186,33", "187,31", "187,33", "188,28", "188,34", "189,31", "189,32", "190,28", "190,33", "192,28", "192,32", "193,31", "193,32", "194,28", "194,33", "195,31", "195,33", "196,28", "196,34", "197,31", "197,32", "198,28", "198,32", "199,31", "199,33", "200,28", "201,31", "202,28", "202,33", "203,31", "203,33", "204,28", "204,34", "205,31", "205,32", "206,28", "206,32", "207,31", "207,33", "208,28", "208,33", "209,31", "209,34", "210,28", "210,33", "211,31", "211,33", "212,28", "212,34", "213,31", "213,32", "214,28", "214,32", "215,31", "215,33", "216,28", "216,33", "217,31", "217,34", "218,28", "218,32", "219,31", "219,32", "221,31", "221,32", "222,28", "222,32", "223,31", "223,33", "224,28", "224,33", "225,31", "225,34", "226,28", "227,31", "227,32", "228,28", "228,33", "229,31", "229,33", "230,28", "231,31", "231,33", "232,28", "232,33", "233,31", "233,34", "234,28", "234,32", "235,31", "235,32", "236,28", "236,33", "237,31", "237,33", "238,28", "238,34", "239,31", "239,32", "6,30", "21,29", "240,36", "241,36", "242,36", "243,36", "244,36", "245,36", "246,36", "247,36", "248,36", "249,36", "250,36", "251,36", "252,36", "253,36", "254,36", "255,36", "256,36", "257,36", "258,36", "259,36", "260,36", "261,36", "262,36", "263,36", "264,36", "240,28", "241,28", "249,28", "255,28", "30,30", "120,30", "240,30", "29,39", "150,39", "154,39", "239,39", "196,39", "197,39", "93,39", "89,39", "92,39"])
+function bfcOptions(i){
+ return skins.flatMap((v,k)=>v&&(k<16&&(k!==10||dynasty13.includes(i))||k===27&&R5.C[i].partner!=null||k>=16&&k<=25&&albums32[k-16]?.[2][0]===i||k===26&&albums32.some(a=>a[2][0]===i)||bfcArtKeys.has(i+','+k))?[[k,artName21(i,k)]]:[])
+}
+function bfcInstall(r){
+ P=publicSave17(r.state);bfcVersion=r.revision
+ M=null;plan=[];selected=-1;exchange=[];msg='';openPack=[];packNote=''
+ syncBook();go(0)
+}
+async function commission181(op='list',slot=0,state=null,warning=''){
+ if(!owner181||!bfcId||busy181||match||warning&&!confirm(warning))return
+ busy181=true;document.body.inert=true
+ show('<h2>Commissioner</h2><p>Checking your save…</p>')
  L.inert=true;L.oncancel=e=>e.preventDefault()
  try{
- let {data,error}=await db17.rpc('log_commissioner181',{op,expected:rev17,slot_no,proposed})
- if(error||!data?.owner||user17!==id)throw Error()
- if(op==='edit'||op==='restore'){
- let next=publicSave17(data.state)
- P=next;rev17=data.revision;cloudState17=JSON.stringify(next)
- M=null;plan=[];selected=-1;exchange=[];msg='';openPack=[];packNote='';syncBook();go(0)
- }
- if(op!=='list'){
- let r=await db17.rpc('log_commissioner181',{op:'list'})
- if(!r.data?.owner)throw Error()
- data=r.data
- }
- render181(data.slots,op==='list'?'':op==='store'?'Snapshot saved.':'Cloud career updated. Your previous save is in Undo.')
- }catch{show('<h2>Check your cloud save</h2><p>Could not confirm the update. Reload before editing again. A different device may have saved first.</p>'+btn('Reload','location.reload()'))}
- finally{busy181=false;L.inert=false;L.oncancel=null}
+  if(!await bfcFlush())throw Error('Wait for sync')
+  const r=await bfcRPC(op,{slot,revision:bfcVersion,state})
+  if(op==='restore'||op==='edit')bfcInstall(r)
+  render181(r.slots,op==='list'?'':op==='store'?'Snapshot saved.':'Updated. Your previous save is in Undo.')
+ }catch(e){show('<h2>Check your cloud save</h2><p>'+escapeName(e.message)+'</p><p>Reload before trying again.</p>')}
+ finally{busy181=false;L.inert=false;L.oncancel=null;document.body.inert=false}
 }
 function render181(slots,note){
  let c=P.career
@@ -7523,7 +7539,7 @@ function render181(slots,note){
  let s=slots.find(x=>x.slot===n)
  return '<div class=save181><div><b>'+(n?'Slot '+n:'Undo last edit')+'</b><br>'+(s?s.cards+' cards · '+s.wins+' ladder wins<br>'+new Date(s.saved).toLocaleString():'Empty')+'</div><div class=row>'+(n?btn('Save','store181('+n+','+!!s+')','tiny'):'')+(s?btn('Load','load181('+n+')','tiny'):'')+'</div></div>'
  }).join('')
- show('<section class=office181><small>Commissioner · '+escapeName(nick17)+'</small><h2>Career controls</h2><b role=status>'+note+'</b><p>'+P.own.length+' / 300 cards · Changes sync across your devices. Save a slot before testing.</p><details open><summary>Balance & progress</summary><form onsubmit="event.preventDefault();edit181(0)"><div class=inputs181>'+field('Coins','coins',P.coins)+field('Legacy','dust',P.dust)+field('Packs','packs',P.packs)+field('Ladder wins','level',P.level,40)+field('Chapters won','chapter',c.chapter,8)+'</div><p>Set totals directly. Chapter 8 unlocks packs and ladder. Skipping chapters grants no rewards.</p><button class=hot>Apply totals</button></form></details><details><summary>Cards & editions</summary><input type=search placeholder="Find a player, manager or play" oninput="choices181(this.value)"><select id=pick181 onchange="owned181()" aria-label="Select card"></select><select id=foil181 aria-label="Edition">'+skins.map((v,i)=>'<option value='+i+'>'+v+'</option>').join('')+'</select><p id=have181></p><div class=row>'+btn('Grant & equip','edit181(1)','hot')+btn('Remove card','edit181(2)')+'</div><p>Remove a card from saved decks first. Starting cards stay available. Commissioner grants skip any collector rewards crossed.</p></details><details><summary>Cloud snapshots & undo</summary>'+snapshots+btn('Export current save','backup()')+'</details><details><summary>Testing & resets</summary><p>All 300 keeps your decks and opens the ladder. Fresh start resets this career to the original 18 cards. Archived match records remain.</p><div class=row>'+btn('All 300','edit181(3)')+btn('Fresh start','edit181(4)')+'</div></details></section>')
+ show('<section class=office181><small>Commissioner · '+escapeName('Player_'+bfcId.slice(0,6))+'</small><h2>Career controls</h2><b role=status>'+note+'</b><p>'+P.own.length+' / 300 cards · Changes sync across your devices. Save a slot before testing.</p><details open><summary>Balance & progress</summary><form onsubmit="event.preventDefault();edit181(0)"><div class=inputs181>'+field('Coins','coins',P.coins)+field('Legacy','dust',P.dust)+field('Packs','packs',P.packs)+field('Ladder wins','level',P.level,40)+field('Chapters won','chapter',c.chapter,8)+'</div><p>Set totals directly. Chapter 8 unlocks packs and ladder. Skipping chapters grants no rewards.</p><button class=hot>Apply totals</button></form></details><details><summary>Cards & editions</summary><input type=search placeholder="Find a player, manager or play" oninput="choices181(this.value)"><select id=pick181 onchange="owned181()" aria-label="Select card"></select><select id=foil181 aria-label="Edition">'+skins.map((v,i)=>'<option value='+i+'>'+v+'</option>').join('')+'</select><p id=have181></p><div class=row>'+btn('Grant & equip','edit181(1)','hot')+btn('Remove card','edit181(2)')+'</div><p>Remove a card from saved decks first. Starting cards stay available. Commissioner grants skip any collector rewards crossed.</p></details><details><summary>Cloud snapshots & undo</summary>'+snapshots+btn('Export current save','backup()')+'</details><details><summary>Testing & resets</summary><p>All 300 keeps your decks and opens the ladder. Fresh start resets this career to the original 18 cards. Archived match records remain.</p><div class=row>'+btn('All 300','edit181(3)')+btn('Fresh start','edit181(4)')+'</div></details></section>')
  choices181('')
 }
 function choices181(q){
@@ -7533,6 +7549,7 @@ function choices181(q){
 }
 function owned181(){
  let i=+$('pick181').value
+ $('foil181').innerHTML=bfcOptions(i).map(([k,v])=>'<option value='+k+'>'+escapeName(v)+'</option>').join('')
  $('have181').textContent=$('pick181').value===''?'No matches':P.own.includes(i)?'Owned · '+editions(i).map(k=>skins[k]).join(' / '):'Unowned'
 }
 function store181(n,filled){commission181('store',n,null,filled?'Replace snapshot '+n+' with your current cloud save?':'')}
@@ -7552,18 +7569,20 @@ function edit181(mode){
  if(mode===1){
  if(!s.own.includes(i))s.own.push(i)
  if(v&&!editions(i).includes(v))(s.skins[i]??=[]).push(v)
- s.wear[i]=v
- warning='Grant '+D[i].n+' and equip '+skins[v]+'?'
+ const layer=cosmeticSlotW2(v)
+ if(layer===0)s.wear[i]=v
+ else{const layers=(s.layers203??={})[i]??=[0,0];layers[layer-1]=v}
+ warning='Grant '+D[i].n+' and equip '+artName21(i,v)+'?'
  }else{
  if(first18.includes(i)||s.books[0].decks.some(d=>d.cards.includes(i)))return $('have181').textContent='Protected starter or used in a saved deck.'
  if(!s.own.includes(i))return
  s.own=s.own.filter(j=>j!==i);s.fav=s.fav.filter(j=>j!==i);if(Array.isArray(s.stars20))s.stars20=s.stars20.filter(j=>j!==i)
- for(let key of ['wear','skins','xp'])delete s[key][i]
+ for(let key of ['wear','skins','xp','layers203'])if(s[key])delete s[key][i]
  s.career.legacy=s.career.legacy.filter(j=>j!==i)
  warning='Remove '+D[i].n+' including editions and mastery?'
  }
  }else if(mode===3){
- s.own=D.map(x=>x.i);s.career.chapter=8;warning='Unlock every card and finish the tutorial on this career?'
+ s.own=D.map(x=>x.i);s.career.chapter=8;warning='Unlock all 300 cards and mark all eight chapters won?'
  }else if(mode===4){
  s=structuredClone(blank18)
  for(let k of ['sound','motion13','speed','fileAudio','draftLedger16'])s[k]=P[k]
@@ -7576,7 +7595,7 @@ function edit181(mode){
  let old=P
  try{P=s;s.career.road19=Math.max(s.career.road19||s.career.track*2,Math.floor(roadValue19()/50));s.career.track=Math.floor(s.career.road19/2)}finally{P=old}
  }
- initBooks(s);commission181('edit',0,s,warning)
+ if(P.trainingDoneR4)s.trainingDoneR4=true;initBooks(s);commission181('edit',0,s,warning)
 }
 let opened181,hand181,base181,prior181,focus181
 let tab31='Journey',group31=-1,status31='All',search31='',page31=0,offset31=0
@@ -8500,7 +8519,7 @@ function compute17(matches){
 }
 function makeOffice17(api,esc,gift){
  let dialog,root,tab='League',people=[],events=[],ops={},active='',busy=false,cursor,filter='',data,player='',search='',sort='played',selected=new Set(),proposed,identity
- const tabs=['League','Players','Matches','Balance','Draft','Experience','Issues','Gifts','Seasons','Controls','History']
+ const tabs=['League','Players','Matches','Balance','Experience','Issues','Gifts','Controls','History']
  const arr=x=>Array.isArray(x)?x:[],name=id=>people.find(a=>a.id===id)?.name||'AI',card=i=>D[i]?.n||'—'
  const when=t=>t?new Date(t).toLocaleString():'—',rate=(a,b)=>b?Math.round(100*a/b)+'%':'—',avg=(a,b)=>b?(a/b).toFixed(1):'—'
  const button=(s,k,v='',c='')=>'<button class="'+c+'" data-act="'+k+'" data-v="'+esc(v)+'">'+esc(s)+'</button>'
@@ -8536,8 +8555,8 @@ function makeOffice17(api,esc,gift){
  return line('Runs / ended',rows.length+' / '+closed.length)+line('Champions',closed.filter(x=>x.d.wins===7).length+' · '+rate(closed.filter(x=>x.d.wins===7).length,closed.length))+line('Buybacks',rows.filter(x=>x.d.buy).length)+line('Paid entries + buybacks / prize coins',fee+' / '+paid)+line('Tickets spent / earned',tickets+' / '+awarded)+line('Prize packs',packs)+details('AI by wins at start',tbl(['Wins','Games','Win %'],Object.entries(tiers).map(([k,[n,w]])=>[k,n,rate(w,n)])))+details('Selections',tbl(['Card','Stage','Offered','Taken','Rate'],[...picks.values()].sort((a,b)=>b[2]-a[2]).map(a=>[...a,rate(a[3],a[2])])))+rows.map(x=>details(name(x.who)+' · '+x.d.wins+'–'+x.d.losses+' · '+x.d.phase+' · '+x.d.entry,esc(arr(x.d.deck).map(card).join(', '))+raw(x.d))).join('')
  }
  function balance(ms){
- const b=compute17(ms.filter(x=>x.src!=='client')),pair=a=>tbl(['Combination','Sides','Wins','Win %','Innings'],a.sort((x,y)=>y.n-x.n).slice(0,100).map(x=>[card(x.id)+' + '+card(x.k),x.n,x.w,rate(x.w,x.n),x.rounds??'—']))
- return line('Completed player lineups',b.sides)+'<p>One sample per human side. AI opponents excluded. Small samples and correlations are clues only. Incomplete lineups omitted · '+b.bad+'</p>'+details('Chemistry · active together',pair(b.links))+details('Common decks · top 100 pairs',pair(b.combos))+select('Sort',[['played','Most played'],['rare','Least played'],['included','Most included'],['rate','Win rate · 5+ played'],['saved','Defense'],['uses','Activations']])+'<p>Play % uses included decks. Points per played match include direct points. Δ/use measures immediate net Power change per manual activation. Saved and assists use engine credits.</p>'+tbl(['Card','In','In %','Win % in','Played','Play %','Win % played','Pts/game','Uses','Δ/use','Saved','Assists'],b.cards.filter(x=>sort!=='rate'||x.played>=5).sort((x,y)=>sort==='rare'?x.played-y.played:sort==='rate'?y.pwins/y.played-x.pwins/x.played:y[sort]-x[sort]).map(x=>[card(x.id),x.included,rate(x.included,b.sides),rate(x.wins,x.included),x.played,rate(x.played,x.included),rate(x.pwins,x.played),avg(x.points,x.played),x.uses,avg(x.change,x.uses),x.saved,x.assists]))
+ const b=compute17(ms),pair=a=>tbl(['Combination','Sides','Wins','Win %','Innings'],a.sort((x,y)=>y.n-x.n).slice(0,100).map(x=>[card(x.id)+' + '+card(x.k),x.n,x.w,rate(x.w,x.n),x.rounds??'—']))
+ return line('Reported player lineups',b.sides)+'<p>One sample per human side. AI opponents excluded. Small samples and correlations are clues only. Incomplete lineups omitted · '+b.bad+'</p>'+details('Chemistry · active together',pair(b.links))+details('Common decks · top 100 pairs',pair(b.combos))+select('Sort',[['played','Most played'],['rare','Least played'],['included','Most included'],['rate','Win rate · 5+ played'],['saved','Defense'],['uses','Activations']])+'<p>Play % uses included decks. Points per played match include direct points. Δ/use measures immediate net Power change per manual activation. Saved and assists use engine credits.</p>'+tbl(['Card','In','In %','Win % in','Played','Play %','Win % played','Pts/game','Uses','Δ/use','Saved','Assists'],b.cards.filter(x=>sort!=='rate'||x.played>=5).sort((x,y)=>sort==='rare'?x.played-y.played:sort==='rate'?y.pwins/y.played-x.pwins/x.played:y[sort]-x[sort]).map(x=>[card(x.id),x.included,rate(x.included,b.sides),rate(x.wins,x.included),x.played,rate(x.played,x.included),rate(x.pwins,x.played),avg(x.points,x.played),x.uses,avg(x.change,x.uses),x.saved,x.assists]))
  }
  function issues(rows){return rows.map(x=>details(name(x.who)+' · '+x.d.type+' · '+when(x.at),raw(x.d)+history(events.filter(m=>m.kind==='match'&&(m.k===x.d.game||m.k===x.who+':'+x.d.game))))).join('')||'<p>No issues in this sample.</p>'}
  function list(){
@@ -8548,19 +8567,19 @@ function makeOffice17(api,esc,gift){
  const x=people.find(y=>y.id===player)
  if(!x||!data)return ''
  const a=events.filter(y=>y.who===player||y.other===player)
- return '<h2>'+esc(x.name)+'</h2>'+line('Last active',when(x.seen))+line('Saved coins / packs / tickets',[x.coins,x.packs,x.tickets].join(' / '))+line('Ladder / Legacy',x.level+' / '+data.legacy)+button('Send gift','give',x.id)+details('Profile and career',line('Title',data.profile?.title||'Rookie')+line('Rookie wins',data.career?.chapter)+line('Career wins',data.career?.wins)+line('PvP wins / losses',arr(data.pvp).slice(0,2).join(' / '))+details('Career records',raw(data.career)))+details('Lineups',arr(data.decks?.decks).map(y=>line(y?.name,arr(y?.cards).map(card).join(', '))).join(''))+details('Collection · '+x.own,arr(data.items).map(i=>line(card(i),[...arr(data.skins?.[i]).map(v=>skins[v]),(data.xp?.[i]||0)+' XP'].join(' · '))).join(''))+details('Draft · '+(x.draft||'idle'),raw(data.draftStats)+raw({bank:data.wallet,lastApplied:data.synced})+runs(a.filter(y=>y.kind==='run'),player))+details('Match history',history(a.filter(y=>y.kind==='match')))+details('Diagnostics',issues(a.filter(y=>y.kind==='issue')))
+ return '<h2>'+esc(x.name)+'</h2>'+line('Last active',when(x.seen))+line('Saved coins / packs',[x.coins,x.packs].join(' / '))+line('Ladder / Legacy',x.level+' / '+data.legacy)+button('Send gift','give',x.id)+details('Profile and career',line('Title',data.profile?.title||'Rookie')+line('Rookie wins',data.career?.chapter)+line('Career wins',data.career?.wins)+line('PvP wins / losses',arr(data.pvp).slice(0,2).join(' / '))+details('Career records',raw(data.career)))+details('Lineups',arr(data.decks?.decks).map(y=>line(y?.name,arr(y?.cards).map(card).join(', '))).join(''))+details('Collection · '+x.own,arr(data.items).map(i=>line(card(i),[...arr(data.skins?.[i]).map(v=>skins[v]),(data.xp?.[i]||0)+' XP'].join(' · '))).join(''))+details('Match history',history(a.filter(y=>y.kind==='match')))+details('Diagnostics',issues(a.filter(y=>y.kind==='issue')))
  }
  function actions(){return arr(ops.actions).map(x=>details(when(x.at)+' · '+(x.body.reward?gift(x.body)+' · '+x.claimed+'/'+x.body.ids.length+' claimed':x.body.key+' · '+x.body.hours+'h'),esc(arr(x.body.ids).map(name).join(', '))+raw(x))).join('')}
  function variants(){
   const i=+$('offItem').value
-  $('offVariant').innerHTML=options(skins.map((s,k)=>[k,s]).filter(([k])=>k&& (k===10?dynasty13.includes(i):k===27?R5.C[i].partner!=null:k===26?albums32.some(a=>a[2][0]===i):k>=16?albums32[k-16]?.[2][0]===i:true)))
+  $('offVariant').innerHTML=options(bfcOptions(i).filter(([k])=>k>0))
  }
  function fields(){
  const reward=$('offReward').value
- $('offFields').innerHTML=['coins','packs','tickets'].includes(reward)?'<label>Amount <input id=offAmount type=number min=1 max='+(reward==='coins'?100000:100)+' value=1></label>':reward==='title'?select('Title',['Veteran','Collector','Champion'].map(x=>[x,x])):select('Item',D.map((x,i)=>[i,x.n]).sort((a,b)=>a[1].localeCompare(b[1])))+(reward==='variant'?select('Variant',[1,2,3,4,5,6,7,8,9,11,12,13,14,15].map(i=>[i,skins[i]])):'')
+ $('offFields').innerHTML=['coins','packs','dust'].includes(reward)?'<label>Amount <input id=offAmount type=number min=1 max='+(reward==='coins'?100000:100)+' value=1></label>':reward==='title'?select('Title',['Veteran','Collector','Champion'].map(x=>[x,x])):select('Item',D.map((x,i)=>[i,x.n]).sort((a,b)=>a[1].localeCompare(b[1])))+(reward==='variant'?select('Variant',[1,2,3,4,5,6,7,8,9,11,12,13,14,15].map(i=>[i,skins[i]])):'')
  }
  function draw(){
-  if(identity!==user17){dialog.close();return}
+  if(identity!==bfcId){dialog.close();return}
   const ms=events.filter(x=>x.kind==='match'),errs=events.filter(x=>x.kind==='issue').concat(ms.filter(x=>checksum(x.d)).map(x=>({...x,d:{type:'Inning totals differ',game:x.k}}))),draft=events.filter(x=>x.kind==='run')
   const find='<input id=offFind placeholder="Find a player" value="'+esc(search)+'"><div id=offList></div>'
   const note='<label>Message <textarea maxlength=180 id=offNote></textarea></label>'+button('Review','preview','','hot')
@@ -8570,7 +8589,7 @@ function makeOffice17(api,esc,gift){
   const filtered=samples.filter(x=>!filter||key(x)===filter)
   let h=''
   switch(tab){
-   case 'League':h=line('Registered profiles',people.length)+line('Active · 24 hours',people.filter(x=>Date.now()-Date.parse(x.seen)<86400000).length)+line('Seen on multiple UTC days',people.filter(x=>x.days>1).length)+line('Finished matches',ms.filter(x=>x.d.status==='final').length)+line('Draft participants',new Set(draft.map(x=>x.who)).size)+line('Issues',errs.length)+line('Unfinished · inactive 1h+',ms.filter(x=>status(x)==='Unfinished').length)+'<h3>Latest games</h3>'+history(ms.slice(0,6))+details('Recent alerts',issues(errs.slice(0,8)))+details('Recent actions',actions());break
+   case 'League':h=line('Registered profiles',people.length)+line('Active · 24 hours',people.filter(x=>Date.now()-Date.parse(x.seen)<86400000).length)+line('Seen on multiple UTC days',people.filter(x=>x.days>1).length)+line('Finished matches',ms.filter(x=>x.d.status==='final').length)+line('Issues',errs.length)+line('Unfinished · inactive 1h+',ms.filter(x=>status(x)==='Unfinished').length)+'<h3>Latest games</h3>'+history(ms.slice(0,6))+details('Recent alerts',issues(errs.slice(0,8)))+details('Recent actions',actions());break
    case 'Players':h=find+showPlayer();break
    case 'Matches':h=choices+history(filtered);break
    case 'Balance':h=choices+balance(filtered);break
@@ -8583,8 +8602,8 @@ function makeOffice17(api,esc,gift){
     const first=new Map();for(let x of ms.slice().reverse())for(let u of [x.who,x.other].filter(Boolean))if(!first.has(u))first.set(u,x)
     h=line('Training games finished / started',ms.filter(x=>x.d.mode==='Tutorial'&&x.d.status==='final').length+' / '+ms.filter(x=>x.d.mode==='Tutorial').length)+line('Sessions / profiles',sessions.length+' / '+new Set(sessions.map(x=>x.who)).size)+line('Earliest observed match finished',[...first.values()].filter(x=>x.d.status==='final').length+' / '+first.size)+sum(ms,x=>x.d.mode+' · '+status(x))+sum(vis,x=>'Rookie wins '+(x.d.chapter??0)+' · training moves '+x.d.training)+details('Repeated screen visits · 4+ in one session',vis.filter(x=>Object.values(x.d.visits||{}).some(n=>n>=4)).map(x=>line(name(x.who),arr(x.d.views).map(i=>['Home','Locker','Packs','Collection','Match','Rooms','Queue'][i]||i).join(' → '))).join(''));break}
    case 'Seasons':h='<div id=manage18></div>';road18.office(people.map(x=>x.name));break
-   case 'Gifts':h='<p>Delivered through league mail. Variants include the base card. Owned items stay unlocked once.</p>'+button('Entire league','all')+button('Clear','clear')+find+select('Reward',['coins','packs','tickets','card','variant','title'].map(x=>[x,x]))+'<div id=offFields></div>'+note;break
-   case 'Controls':h=button('Remove announcement','removeNews')+arr(ops.settings).map(x=>line(x.k+' · '+x.v,when(x.until_at))).join('')+'<p>Notices are informational. Pauses apply to new starts. A player hold covers online matches and Draft. Zero hours clears a setting.</p>'+select('Key',[['news','Announcement'],['welcome','Welcome'],['maintenance','Maintenance notice'],['quick','Pause Quick Match'],['private','Pause rooms'],['friends','Pause challenges'],['draft','Pause Draft'],['hold','Player hold']])+'<label id=offTargetLabel hidden>Player '+select('Target',people.map(x=>[x.id,x.name]))+'</label><label>Hours <input id=offHours type=number min=0 max=720 value=24></label>'+note;break
+   case 'Gifts':h='<p>Delivered through league mail. Variants include the base card. Owned items stay unlocked once.</p>'+button('Entire league','all')+button('Clear','clear')+find+select('Reward',['coins','packs','dust','card','variant'].map(x=>[x,x==='dust'?'Legacy':x]))+'<div id=offFields></div>'+note;break
+   case 'Controls':h=button('Remove announcement','removeNews')+arr(ops.settings).map(x=>line(x.k+' · '+x.v,when(x.until_at))).join('')+'<p>Notices are informational. Pauses apply to new starts. A player hold pauses new rooms and rematches for that account. Zero hours clears a setting.</p>'+select('Key',[['news','Announcement'],['welcome','Welcome'],['maintenance','Maintenance notice'],['private','Pause rooms'],['hold','Player hold']])+'<label id=offTargetLabel hidden>Player '+select('Target',people.map(x=>[x.id,x.name]))+'</label><label>Hours <input id=offHours type=number min=0 max=720 value=24></label>'+note;break
   }
   dialog.scrollTop=0;root.innerHTML='<h2>'+tab+'</h2>'+h
   if($('offList'))list()
@@ -8595,7 +8614,7 @@ function makeOffice17(api,esc,gift){
   message(events.length+' records · 30 days'+(ops?.health?' · DB '+ops.health.size+' · '+ops.health.receipts+' receipts in 24h · '+ops.health.pending+' pending results · Rate alerts '+((ops.health.alerts||[]).map(a=>a.username+' / '+a.l+' ×'+a.blocked).join(', ')||'none'):''))
  }
  async function load(more=false){
-  if(!more){ops=await rpc('overview');try{ops.health=(await db17.rpc('monitor19')).data}catch{}people=arr(ops.players);events=[];cursor={};data=player?await rpc('player',{id:player}):null}
+  if(!more){ops=await rpc('overview');people=arr(ops.players);events=[];cursor={};data=player?await rpc('player',{id:player}):null}
   for(let i=0;cursor&&i<4;i++){
    const page=arr(await rpc('events',cursor))
    for(const x of page)if(x.src==='client'){
@@ -8626,8 +8645,8 @@ function makeOffice17(api,esc,gift){
   try{await f()}catch(e){message(String(e.message).slice(0,170)+' · Check History before repeating any action.')}finally{busy=false}
  }
  function open(){
-  if(!user17||match)return
-  identity=user17;tab='League';player='';data=null;selected.clear();proposed=null
+  if(!bfcId||!owner181||match)return
+  identity=bfcId;tab='League';player='';data=null;selected.clear();proposed=null
   if(!dialog){
    dialog=document.createElement('dialog');dialog.id='office17'
    document.body.append(dialog)
@@ -8672,17 +8691,14 @@ const alpha17=(()=>{
  let inbox={},last=0,me='',session='',game='',meta={},crumbs=[],queue=[],busy=false,reading=false,claiming=false,opened=false,issueAt={},visits={},views=[],lastView=-1
  const uid=()=>crypto.randomUUID(),device=()=>innerWidth<600?'narrow':innerWidth<1024?'medium':'wide'
  async function api(op,p={},admin=false){
-  const u=user17
-  if(!u||u!==me)throw Error('Sign in again.')
-  const {data,error}=await db17.rpc(admin?'log_office17':'log_alpha17',{op,p})
-  if(!error&&op==='observe'&&p.data?.status==='final'){road18.sync();refresh(true)};if(me!==u||user17!==u||error)throw Error(error?.code==='P0001'?error.message:'Service unavailable or access denied.')
-  return data
+  if(!bfcId||bfcId!==me)throw Error('Sign in again.')
+  return bfcRPC(op,p)
  }
  const quiet=f=>{try{return f()}catch{}}
  function push(kind,data,id=uid()){
-  if(!user17||user17!==me||!session)return
-  const packet={kind,id,data:{v:19,session,device:device(),...data}}
-  if(JSON.stringify(packet).length>81000)return
+  if(!bfcId||bfcId!==me||!session)return
+  const packet={kind,id,data:{v:5,session,device:device(),...data}}
+  if(JSON.stringify(packet).length>80000&&kind==='match')packet.data.rounds=(packet.data.rounds||[]).map(({r,scores,ledger,slots,credit,events})=>({r,scores,ledger,slots,credit,events:events.map(({id,j,tag,edits})=>({id,j,tag,edits}))}))
   queue=queue.filter(x=>x.id!==id).slice(-12);queue.push(packet);pump()
  }
  async function pump(){
@@ -8709,65 +8725,62 @@ const alpha17=(()=>{
  function update(){
   quiet(()=>{
    trail()
-   if(!game||online22()||M.solo19)return
+   if(!game||online22())return
    meta.seq++
    push('match',{...meta,status:M.done?'final':'live',won:M.won,why:M.reason,scores:M.s.map(s=>s.score),rounds:M.history.map(({r,slots,totals,scores,events,credit,ledger,coaches,plans,lead})=>({r,slots,totals,scores,events,credit,ledger,coaches,plans,lead}))},game)
   })
  }
  function begin(decks){reset191();
-  quiet(()=>{game=M.solo19||uid();M.rank18=M.solo19?M.rank18:road18.started()&&M.mode==='circuit';meta={circuit181:M.mode==='circuit'&&!M.rank18,rank18:M.rank18,mode:M.lesson7?'Tutorial':M.ai37!=null?'Circuit':M.mode,skill:M.ai37!=null?M.ai37%5:M.skill,chapter:M.chapter,seq:0,decks:decks.map(a=>a.slice())};update()})
+  quiet(()=>{game=uid();M.rank18=M.solo19?M.rank18:road18.started()&&M.mode==='circuit';meta={circuit181:M.mode==='circuit'&&!M.rank18,rank18:M.rank18,mode:M.lesson7?'Tutorial':M.ai37!=null?'Circuit':M.mode,skill:M.ai37!=null?M.ai37%5:M.skill,chapter:M.chapter,seq:0,decks:decks.map(a=>a.slice())};update()})
  }
  function visit(n){
   quiet(()=>{
    if(!session||lastView===n)return
    lastView=n;visits[n]=(visits[n]||0)+1;views=views.slice(-9).concat(n)
    clearTimeout(visit.timer);visit.timer=setTimeout(()=>quiet(()=>push('visit',{views,visits,chapter:P.career?.chapter,training:saved7()?.moves?.length||0,skip:!!saved7()?.skip})),2200)
-   if(n===0){refresh();road18.sync()}
+   if(n===0){refresh();setTimeout(paint,0)}
   })
  }
  function paint(){
   const el=$('alphaNews')
-  if(!el||!me||me!==user17)return
+  if(!el||!me||me!==bfcId)return
   const settings=inbox.settings||{},gifts=inbox.gifts||[],note=settings.maintenance||(!P.career?.wins&&settings.welcome)||settings.news
   el.hidden=!(note||gifts.length||Object.keys(settings).some(k=>k.startsWith('hold:')||['draft','private','quick','friends'].includes(k)))
   el.textContent=gifts.length?'✦  '+gifts.length+' league gift'+(gifts.length===1?'':'s')+'   ›':note||'League availability  ›'
  }
  async function refresh(force=false){
-  if(!me||me!==user17||reading||(!force&&Date.now()-last<30000))return
+  if(!me||me!==bfcId||reading||(!force&&Date.now()-last<30000))return
   reading=true;last=Date.now()
   try{inbox=await api('inbox');paint()}catch{}finally{reading=false}
  }
  function read(){
-  show('<small>Clubhouse</small><h2>Clubhouse mail</h2>'+Object.entries(inbox.settings||{}).map(([k,v])=>'<p><b>'+esc(k.startsWith('hold:')?'Online play paused':k+(['private','quick','draft','friends'].includes(k)?' paused':''))+'</b> '+esc(v)+'</p>').join('')+(inbox.gifts||[]).map((x,i)=>'<article><b>'+esc(gift(x))+'</b><p>'+esc(x.note)+'</p>'+btn('Claim','alpha17.claim('+i+')','hot')+'</article>').join('')+'<p>New online and Draft matches may be paused. Active games can finish.</p>')
+  show('<small>Clubhouse</small><h2>Clubhouse mail</h2>'+Object.entries(inbox.settings||{}).map(([k,v])=>'<p><b>'+esc(k.startsWith('hold:')?'Online play paused':k+(['private','quick','draft','friends'].includes(k)?' paused':''))+'</b> '+esc(v)+'</p>').join('')+(inbox.gifts||[]).map((x,i)=>'<article><b>'+esc(gift(x))+'</b><p>'+esc(x.note)+'</p>'+btn('Claim','alpha17.claim('+i+')','hot')+'</article>').join('')+'<p>New rooms may be paused. Active games can finish.</p>')
  }
  async function claim(i){
   const item=inbox.gifts?.[i]
   if(claiming||!item)return
-  if(match||loading17||paused17||conflict17||syncing17||collecting221||queue17.length||cloudState17!==JSON.stringify(P))return alert('Finish play and wait for your profile to sync first.')
-  claiming=true;L.inert=true;const before=cloudState17,owner=me,rev=rev17
+  if(match||busy181)return alert('Finish play first.')
+  claiming=true;L.inert=true;document.body.inert=true
   try{
-   const r=await api('claim',{id:item.id,revision:rev})
-   if(owner!==user17)return
-   if(before!==JSON.stringify(P)||rev!==rev17||syncing17){conflict17=r;status17('Save conflict');return account17()}
-   P=r.state;rev17=r.revision;cloudState17=JSON.stringify(P);syncBook()
-   if(r.ledger)await draftSync19({ledger16:r.ledger})
-   save();inbox.gifts.splice(i,1);await refresh(true)
-   if(!match){go(0);show('<small>League gift received</small><h2>'+esc(gift(item))+'</h2>')}
-  }catch{await refresh(true);alert('Check your inbox and synced balance. Reload if needed. A gift can only be claimed once.')}
-  finally{claiming=false;L.inert=false}
+   if(!await bfcFlush())throw Error('Sync failed')
+   const r=await api('claim',{id:item.id,revision:bfcVersion})
+   bfcInstall(r);inbox.gifts.splice(i,1);await refresh(true)
+   show('<small>League gift received</small><h2>'+esc(gift(item))+'</h2>')
+  }catch{await refresh(true);alert('Check your inbox and synced balance before trying again.')}
+  finally{claiming=false;L.inert=false;document.body.inert=false}
  }
  function connect(){
   quiet(()=>{
-   if(!user17||me===user17)return
-   me=user17;session=uid();game='';lastView=-1;queue=[];inbox={};visits={};views=[];crumbs=[]
+   if(!bfcId||me===bfcId)return
+   me=bfcId;session=uid();game='';lastView=-1;queue=[];inbox={};visits={};views=[];crumbs=[]
    push('session',{chapter:P.career?.chapter,played:P.career?.played||0},session);visit(0)
-   if(!opened&&(location.hash==='#office'||sessionStorage.getItem('office17'))){opened=true;sessionStorage.removeItem('office17');setTimeout(()=>office.open(),450)}
+   if(owner181&&!opened&&(location.hash==='#office'||sessionStorage.getItem('bfc-office5'))){opened=true;sessionStorage.removeItem('bfc-office5');setTimeout(()=>office.open(),450)}
   })
  }
  function portal(){
   if(location.hash!=='#office')return
-  if(user17){if(!opened)office.open();return}
-  show('<small>League operations</small><h2>Commissioner’s Office</h2>'+btn('Sign in with Google',"sessionStorage.setItem('office17','1');login17()",'hot'))
+  if(bfcId){if(owner181)office.open();return}
+  show('<small>League operations</small><h2>Commissioner’s Office</h2>'+btn('Sign in with Google',"sessionStorage.setItem('bfc-office5','1');login17()",'hot'))
  }
  addEventListener('offline',()=>issue('Offline'))
  addEventListener('online',pump)
@@ -8783,17 +8796,17 @@ const alpha17=(()=>{
  try{if(!await api('observe',{kind:'issue',id:uid(),data:{v:19,type:i===6?'Account data request':'Account removal request'}}))throw Error()
  show('<h2>Request received</h2><p>The commissioner can review your request privately.</p>')}catch{alert('Request could not be confirmed. Try again later.')}return
  }
- if(!user17)return alert('Sign in to send reports.');issue('Report · '+['Scoring','Interaction','Display','Connection','Rewards','Other'][i]);show('<h2>Report queued</h2><p>Keep the game open briefly while it sends.</p>')}
+ if(!bfcId)return alert('Sign in to send reports.');issue('Report · '+['Scoring','Interaction','Display','Connection','Rewards','Other'][i]);show('<h2>Report queued</h2><p>Keep the game open briefly while it sends.</p>')}
  function recaps(){
   if(!playback)return
   if(!playback.paused)pauseShow()
   const {steps,i,h}=playback
   show('<small>Inning '+h.r+' · Resolved so far</small><h2>Scoring history</h2>'+steps.slice(0,i+1).map(s=>(s.event?eventhtml(s.event):'')+s.marks.map((m,j)=>m?'<p><small>'+(j?rival22():'YOU')+'</small> '+esc(m.n)+' <b>'+signed(m.p)+'</b><br>'+esc(m.why)+'</p>':'').join('')).reverse().join('')+'<p>Close and press Resume to continue.</p>')
  }
- function gift(x){return x.reward==='title'?x.title:x.reward==='card'||x.reward==='variant'?(D[x.item]?.n||'Card')+(x.variant?' · '+skins[x.variant]:''):x.amount+' '+x.reward}
+ function gift(x){return x.reward==='title'?x.title:x.reward==='card'||x.reward==='variant'?(D[x.item]?.n||'Card')+(x.variant?' · '+artName21(x.item,x.variant):''):x.amount+' '+(x.reward==='dust'?'Legacy':x.reward)}
  function esc(x){return String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
  const office=makeOffice17(api,esc,gift)
- return {key18:()=>online22()?roomKey():user17+':'+game,open:office.open,portal,claim,read,paint,report,send,connect,begin,update,visit,issue,recaps,trail:()=>quiet(trail),titles:()=>inbox.titles||[],offline:k=>Date.now()-last<45000&&!!inbox.settings&&(k in inbox.settings||('hold:'+user17) in inbox.settings)}
+ return {key18:()=>online22()?roomKey():bfcId+':'+game,open:office.open,portal,claim,read,paint,report,send,connect,begin,update,visit,issue,recaps,trail:()=>quiet(trail),titles:()=>inbox.titles||[],offline:k=>Date.now()-last<45000&&!!inbox.settings&&(k in inbox.settings||('hold:'+bfcId) in inbox.settings)}
 })()
 
 const road18=(()=>{
