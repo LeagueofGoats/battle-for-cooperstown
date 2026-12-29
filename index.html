@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://qzxcojzghyjnoqmjhdch.supabase.co wss://qzxcojzghyjnoqmjhdch.supabase.co data: blob:;img-src 'self' data: blob:;media-src 'self' data: blob:"><meta name="robots" content="noindex, follow"><meta name=viewport content="width=device-width, initial-scale=1"><meta name="application-name" content="Battle for Cooperstown · Mobile · BFC · BFC R7.3.2"><meta name="theme-color" content="#0a1018"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Battle for Cooperstown"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="./bfc.png"><link rel="icon" href="./bfc.png"><link rel="manifest" href="./bfc.webmanifest"><title>Battle for Cooperstown | Baseball Card Battler</title><meta name="description" content="Collect legendary players, build your dream team and compete in a free baseball strategy card game. Play against AI or challenge a friend in Battle for Cooperstown."><link rel="canonical" href="https://leagueofgoats.github.io/battle-for-cooperstown/">
+<!doctype html><html lang=en><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://qzxcojzghyjnoqmjhdch.supabase.co wss://qzxcojzghyjnoqmjhdch.supabase.co data: blob:;img-src 'self' data: blob:;media-src 'self' data: blob:"><meta name="robots" content="noindex, follow"><meta name=viewport content="width=device-width, initial-scale=1"><meta name="application-name" content="Battle for Cooperstown · Mobile · BFC · BFC R7.3.3a"><meta name="theme-color" content="#0a1018"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Battle for Cooperstown"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="./bfc.png"><link rel="icon" href="./bfc.png"><link rel="manifest" href="./bfc.webmanifest"><title>Battle for Cooperstown | Baseball Card Battler</title><meta name="description" content="Collect legendary players, build your dream team and compete in a free baseball strategy card game. Play against AI or challenge a friend in Battle for Cooperstown."><link rel="canonical" href="https://leagueofgoats.github.io/battle-for-cooperstown/">
 <style>
 #app .studio8 .pitch8 .lane8 .livecell .court16{box-shadow:0 2px 0 #080c14,0 4px 7px #0009}
 #app .replay18 .lane8 .livecell.rise35{isolation:isolate;z-index:26!important}
@@ -5440,9 +5440,13 @@ function motion7(){return P.motion13!==false&&!matchMedia('(prefers-reduced-moti
 function cardCaption7(i,f){
  if(f)return artName21(i,f)
  if(pioneersBFC.includes(i))return 'Diamond Pioneers'
- const album=albums32.findIndex((a,k)=>a[2].includes(i))
- const primary=album>=0?album:extras39.findIndex(a=>a.includes(i))
- return primary>=0?albums32[primary][0]:i>=265?'Playbook':i>=240?'Managers':'First Edition'
+ if(!cardCaption7.baseAlbums){
+  const names=new Map()
+  for(const [name,cards] of gallery202().sets)for(const [id,edition] of cards)
+   if(edition===0&&!names.has(id))names.set(id,name)
+  cardCaption7.baseAlbums=names
+ }
+ return cardCaption7.baseAlbums.get(i)??(i>=265?'Playbook':i>=240?'Managers':'First Edition')
 }
 function careerPanel7(message){
  if(!message)return ''
@@ -5756,7 +5760,7 @@ function totals32(){
  let best=rows[0],def=rows.slice().sort((a,b)=>b.saved-a.saved)[0],top=big.sort((a,b)=>b.d-a.d)[0]
  return {rows,big,q,best,def,top}
 }
-// BFC R7.3.2 • All solo results share the same shell, including early exits.
+// BFC R7.3.3a • All solo results share the same shell, including early exits.
 function soloFinal192(field){
  const interrupted=M.reason==='Concession'
  const lesson=M.lesson7
@@ -6249,7 +6253,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopArena20
 function soundPanel12(){return '<div class="row sound12">'+method12()+btn('Test stadium audio','testSound12()','tiny')+'<button class=tiny id=toggle12 onclick="soundSwitch()">'+(P.sound?'Sound on':'Sound off')+'</button><b id=audio12>'+audioLabel()+'</b></div>'+mixPanel203()}
 function tap12(i){if(D[i].k>=9||selected===i||window.matchMedia('(max-width: 900px), (pointer:coarse)').matches)enlarge12(i);else choose(i)}
 function settings8(){
- show('<small>Battle for Cooperstown · BFC R7.3.2 · Private beta</small><h2>Match controls</h2>'+btn('Report a bug','alpha17.report()','tiny')+''+(M.mode==='campaign'?btn(get17(namespace17()+'-quiet7')?'Show Rookie tips':'Hide Rookie tips', "put17(namespace17()+'-quiet7',!get17(namespace17()+'-quiet7'));L.close();board()"):'')+(M?.lesson7?btn('Save lesson and leave','exit7()'):'')+(M?.ai37!=null?'<p>'+versus22()+' · AI · '+tiers37[M.ai37%5]+'<br>'+styles37[Math.floor(M.ai37/5)][1]+'</p>':'')+'<div class=row><button onclick="soundSwitch();settings8()">'+(P.sound?'Sound on':'Sound off')+'</button></div>'+mixPanel203()+'<p><label><input type=checkbox '+(P.motion13!==false?'checked':'')+' onchange="P.motion13=this.checked;save()"> Scoring effects</label></p>'+method12()+btn('Test audio','testSound12()')+' <span id=audio12>'+audioLabel()+'</span><div class=row>Arena <select onchange="P.arena=+this.value;save();board()">'+join(arenas.map((v,i)=>'<option value="'+i+'" '+(i===P.arena?'selected':'')+'>'+v+'</option>'))+'</select> Scoring <select onchange="P.speed=+this.value;save()">'+join(['Normal','Fast','Instant'].map((v,i)=>'<option value="'+i+'" '+(i===(P.speed||0)?'selected':'')+'>'+v+'</option>'))+'</select></div><p>Blue is energy. Gold shows Power. Your opponent’s choices can change it. Click a player for details. A gold ∞ gives both partners +1 Power while they share the field. Debut and Activate Power changes last this inning unless marked permanent.</p><div class=row>'+btn('How to play','guide()')+btn(online22()?(room22.draft10&&room22.quick?'Leave · clock runs':'Leave & resume later'):'Clubhouse',online22()?'leave22()':'L.close();go()')+(online22()?btn('Concede','concede22()'):match?btn('Concede',"if(confirm('End this match?')){concede19()}"):'')+'</div><p>'+M.history.map((h,i)=>btn('Inning '+h.r+' · '+h.scores.join('–'),'review('+i+')','tiny')).join(' ')+'</p>')
+ show('<small>Battle for Cooperstown · BFC R7.3.3a · Private beta</small><h2>Match controls</h2>'+btn('Report a bug','alpha17.report()','tiny')+''+(M.mode==='campaign'?btn(get17(namespace17()+'-quiet7')?'Show Rookie tips':'Hide Rookie tips', "put17(namespace17()+'-quiet7',!get17(namespace17()+'-quiet7'));L.close();board()"):'')+(M?.lesson7?btn('Save lesson and leave','exit7()'):'')+(M?.ai37!=null?'<p>'+versus22()+' · AI · '+tiers37[M.ai37%5]+'<br>'+styles37[Math.floor(M.ai37/5)][1]+'</p>':'')+'<div class=row><button onclick="soundSwitch();settings8()">'+(P.sound?'Sound on':'Sound off')+'</button></div>'+mixPanel203()+'<p><label><input type=checkbox '+(P.motion13!==false?'checked':'')+' onchange="P.motion13=this.checked;save()"> Scoring effects</label></p>'+method12()+btn('Test audio','testSound12()')+' <span id=audio12>'+audioLabel()+'</span><div class=row>Arena <select onchange="P.arena=+this.value;save();board()">'+join(arenas.map((v,i)=>'<option value="'+i+'" '+(i===P.arena?'selected':'')+'>'+v+'</option>'))+'</select> Scoring <select onchange="P.speed=+this.value;save()">'+join(['Normal','Fast','Instant'].map((v,i)=>'<option value="'+i+'" '+(i===(P.speed||0)?'selected':'')+'>'+v+'</option>'))+'</select></div><p>Blue is energy. Gold shows Power. Your opponent’s choices can change it. Click a player for details. A gold ∞ gives both partners +1 Power while they share the field. Debut and Activate Power changes last this inning unless marked permanent.</p><div class=row>'+btn('How to play','guide()')+btn(online22()?(room22.draft10&&room22.quick?'Leave · clock runs':'Leave & resume later'):'Clubhouse',online22()?'leave22()':'L.close();go()')+(online22()?btn('Concede','concede22()'):match?btn('Concede',"if(confirm('End this match?')){concede19()}"):'')+'</div><p>'+M.history.map((h,i)=>btn('Inning '+h.r+' · '+h.scores.join('–'),'review('+i+')','tiny')).join(' ')+'</p>')
 }
 function details8(j,p){
  if(!M.s[j]?.f[p])return
@@ -10882,3 +10886,104 @@ html body :is(.card,.art51) .finish13.effectW2.f27::before{display:block!importa
 #modal #ctl73 button{touch-action:manipulation}
 
 </style>
+
+<style>
+@media(orientation:portrait) and (max-width:899px){
+ html body #app .hub25{
+ min-height:calc(var(--screen733,100dvh) - var(--topB))!important;
+ padding-bottom:var(--footB)!important}
+ html body #app .hub25:has(.clubModes7) .stad25{justify-content:space-evenly;flex:1 0 auto}
+ html body #app .hub25 .rail6{margin-bottom:4px}
+ html body #app:has(.studio8:not(.break10) .mid42){
+ padding:calc(3px + env(safe-area-inset-top)) 6px calc(9px + env(safe-area-inset-bottom))!important}
+ html body #app .studio8:is(.studio8,.replay18):not(.break10):has(.mid42){
+ --fit:calc(var(--screen733,100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 19px);
+ --bench:clamp(112px,calc(var(--fit)*.23),206px);
+ --rail:clamp(30px,calc(var(--fit)*.05),46px)}
+ html body #app .studio8.replay18:not(.break10):has(.mid42){
+ grid-template-rows:var(--head) minmax(0,1fr) calc(var(--bench) + var(--ctl) - 60px) 60px!important}
+ html body #app .studio8.replay18:not(.break10):has(.mid42) .field.pitch8{
+ padding-block:8px!important}
+ html body #app .studio8:not(.break10) .field.pitch8:has(.mid42)::before{
+ inset:6px!important;border-radius:16px!important}
+ html body #app .studio8:not(.break10) .field.pitch8:has(.mid42) .lane8{
+ --bend:clamp(3px,1dvh,9px);padding-block:var(--bend)!important}
+ html body #app .studio8.replay18:not(.break10) .transport{align-self:center;flex-wrap:nowrap!important;gap:6px}
+ html body #app .studio8.replay18:not(.break10) .transport button{padding:4px clamp(6px,2.5vw,12px)!important}
+ html body #app .studio8.replay18 #callout .call17{font-size:clamp(15px,4vw,20px);line-height:1.35}
+}
+</style>
+<script>
+;(()=>{
+ const v=window.visualViewport
+ function fit733(){
+  if(v&&Math.abs(v.scale-1)>.02)return
+  const height=Math.floor(Math.min(window.innerHeight,v?.height||window.innerHeight))
+  if(height>0)document.documentElement.style.setProperty('--screen733',height+'px')
+ }
+ fit733()
+ window.addEventListener('pageshow',fit733)
+ window.addEventListener('resize',fit733)
+ v?.addEventListener('resize',fit733)
+})()
+</script>
+
+<style>
+@media(orientation:portrait) and (max-width:740px){
+ html body #app .hub25 .roadSlot18:empty{display:none}
+ html body #app .hub25 .stad25{flex:1 0 auto!important;justify-content:center!important;gap:6px!important;padding:7px 4vw 9px!important}
+ html body #app .hub25 .display25{flex:1 0 102px!important;height:auto!important;min-height:102px!important;container-type:size}
+ html body #app .hub25 .copy25{flex:none}
+ @supports(width:1cqh){
+ html body #app .hub25 .display25 .card.premium13{width:min(36%,47cqh)!important}
+ }
+ html body #app .hub25 .rail6{flex:none;margin-bottom:6px!important}
+ html body #app .studio8.replay18:not(.break10):has(.mid42) .field.pitch8 .lane8{margin-block:0!important;transform:none!important}
+}
+</style>
+<style>
+@media(orientation:portrait) and (max-height:610px) and (max-width:740px){
+ html body #app .hub25 .stad25{padding-block:2px!important;gap:2px!important}
+ html body #app .hub25 .display25{min-height:94px!important;flex-basis:94px!important}
+}
+</style>
+<style>
+@media(orientation:portrait) and (max-width:740px){
+ html body #app .hub25:has(.clubModes7){min-height:var(--room733,calc(100dvh - var(--topB)))!important}
+ html body #app .hub25 .eyebrow25{position:relative;z-index:5;color:#ffe0a0;text-shadow:0 1px 4px black}
+ html body #app .hub25 .roadSlot18{margin-block:3px 7px}
+ html body #app .hub25 button.road18{margin-block:0}
+}
+@media(orientation:portrait) and (max-height:760px){
+ html body #app .hub25:has(.road18) .stad25{padding-block:3px!important;gap:3px!important}
+ html body #app .hub25 .rail6{padding-block:2px!important}
+ html body #app .hub25 .road18{padding:3px 7px;font-size:13px;gap:7px}
+ html body #app .hub25 .crest18{width:33px;height:36px}
+ html body #app .hub25 .clubModes7{padding-bottom:2px}
+}
+@media(orientation:portrait) and (max-height:625px){
+ html body #app .hub25:has(.road18) .display25{min-height:74px!important;flex-basis:74px!important}
+ html body #app .hub25:has(.road18) .eyebrow25{display:none}
+ html body #app .hub25 .headModes7 button{min-height:29px!important;padding-block:0}
+ html body #app .hub25 .rail6 button{padding-block:0!important;min-height:44px}
+ html body #app .hub25 .road18 small{font-size:10px}
+ html body #app .hub25 .road18{font-size:12px}
+}
+</style>
+<script>
+;(()=>{
+ const app=document.getElementById('app'),nav=document.getElementById('nav')
+ function sizeHub(){
+  const hub=app.querySelector('.hub25')
+  if(!hub||!nav.offsetHeight||getComputedStyle(nav).position!=='fixed')return
+  const space=Math.round(nav.getBoundingClientRect().bottom-hub.getBoundingClientRect().top-window.scrollY)
+  if(space>0)hub.style.setProperty('--room733',space+'px')
+ }
+ new MutationObserver(sizeHub).observe(app,{childList:true})
+ new ResizeObserver(sizeHub).observe(nav)
+ window.addEventListener('resize',sizeHub)
+ window.addEventListener('pageshow',sizeHub)
+ window.visualViewport?.addEventListener('resize',sizeHub)
+ sizeHub()
+})()
+</script>
